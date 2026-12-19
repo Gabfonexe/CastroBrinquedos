@@ -1,6 +1,6 @@
 # Castro Brinquedos: direção de arte
 
-**Status:** proposta, aguardando aprovação. Nenhuma tela foi alterada ainda.
+**Status:** aprovada em 19/12/2026.
 
 ## Público e uso
 

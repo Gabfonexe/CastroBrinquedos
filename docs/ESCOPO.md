@@ -1,6 +1,6 @@
 # Castro Brinquedos: escopo, regras de negócio e segurança
 
-**Status:** proposta, aguardando aprovação.
+**Status:** aprovado em 19/12/2026, com `/api`, Cloudflare Pages, Options API e módulo financeiro.
 
 ## 1. Diagnóstico do que existe
 
@@ -38,7 +38,7 @@ As regras e os dados ficam no Apps Script e na planilha. A função `/api` é um
 
 | Parte | Tecnologia |
 |---|---|
-| Site e painel | Vue 3 (`<script setup>`), Vite, Vue Router, Pinia, CSS com tokens. Painel em pacote separado, que o visitante não baixa. |
+| Site e painel | Vue 3 (Options API), Vite, Vue Router, Pinia, CSS com tokens. Painel em pacote separado, que o visitante não baixa. |
 | `/api` | Função em JavaScript padrão Web, portável entre Cloudflare e Vercel |
 | Backend | Apps Script em V8, versionado no Git e publicado com `clasp` |
 | Banco | Planilha privada na conta Google do dono |
@@ -61,8 +61,9 @@ PrimeVue, PrimeFlex, axios e Tailwind saem: o site usa poucos componentes deles.
 | `/painel` | Hoje: entregas, retiradas e pedidos novos |
 | `/painel/pedidos` | Lista, filtros, detalhe e mudança de status |
 | `/painel/agenda` | Mês com ocupação por dia e bloqueio de datas |
-| `/painel/brinquedos` | Preço, estoque, manutenção, foto e publicação |
-| `/painel/resumo` | Faturamento confirmado por mês e brinquedos mais alugados |
+| `/painel/brinquedos` | Cadastrar e editar brinquedo: nome, descrição, idade, preço, estoque, manutenção, foto, publicar ou ocultar |
+| `/painel/financeiro` | Recebido, a receber, despesas e lucro por mês; lançamento de despesas; ranking de brinquedos |
+| `/painel/ajustes` | Telefone, horário, antecedência mínima e troca de senha |
 
 **Fora desta versão:** pagamento online, conta de cliente, contrato digital, cálculo de frete, nota fiscal e mais de um perfil de usuário.
 
@@ -81,14 +82,40 @@ PrimeVue, PrimeFlex, axios e Tailwind saem: o site usa poucos componentes deles.
 11. **Sucesso só depois da resposta do servidor.** Em caso de falha, os dados continuam na tela e o WhatsApp é oferecido com o pedido pronto, para não perder a venda.
 12. **Aviso ao dono:** e-mail a cada pedido novo, com link para o painel.
 
+### Brinquedos (cadastro livre)
+
+13. **Nada fixo no código.** Nome, preço, estoque, manutenção, foto e ordem vêm do cadastro. O enum de tipos do sistema antigo deixa de existir.
+14. **Preço novo vale para pedidos novos.** Pedidos existentes mantêm o preço gravado.
+15. **Estoque muda por ajuste**, com motivo (compra, perda, correção), e fica no histórico. Não fica negativo.
+16. **Manutenção** tira unidades da disponibilidade sem mexer no estoque total.
+17. **Conflito é avisado:** se reduzir estoque ou pôr em manutenção deixar um pedido confirmado sem brinquedo, o painel lista os pedidos afetados antes de salvar.
+18. **Brinquedo com histórico não é apagado**, é ocultado. Assim o financeiro não perde dados.
+
+### Financeiro
+
+19. **Recebido:** soma dos pagamentos registrados, na data em que entraram. Aceita sinal e parcelas.
+20. **A receber:** total dos pedidos confirmados ou concluídos menos o que já foi pago neles.
+21. **Previsto:** pedidos novos e em contato. Aparece separado, porque ainda não é venda.
+22. **Despesas:** lançadas pelo dono, com data, categoria (combustível, manutenção, ajudante, compra de brinquedo, outros) e, se quiser, o brinquedo.
+23. **Lucro do mês = recebido - despesas.** É visão de caixa, não apuração contábil nem de impostos.
+24. **Cancelamento** não apaga pagamento. A devolução é lançada como estorno e reduz o recebido.
+25. **Valores são guardados em centavos**, para não haver erro de arredondamento.
+26. **Confirmar sem pagamento é permitido, mas avisado.** O painel pede o valor recebido e, se for zero, exige confirmar a exceção.
+
 ## 5. Planilha
+
+Uma planilha só, com abas separadas para operação e administração. Duas planilhas exigiriam manter os dados iguais nos dois lugares, e a trava contra venda dupla ficaria mais frágil. O dono usa o painel no dia a dia; a planilha é o banco e serve de consulta.
 
 | Aba | Colunas |
 |---|---|
-| `Brinquedos` | id, nome, descricao, idade, preco, estoque_total, em_manutencao, foto_id, publicado, ordem |
-| `Pedidos` | id, protocolo, criado_em, data_evento, nome, telefone, email, bairro, mensagem, total, status, chave_envio, consentimento_em |
-| `Itens` | pedido_id, brinquedo_id, nome, quantidade, preco_unitario |
+| `Brinquedos` | id, nome, descricao, idade, preco_centavos, estoque_total, em_manutencao, foto_id, publicado, ordem |
+| `Pedidos` | id, protocolo, criado_em, data_evento, nome, telefone, email, bairro, mensagem, total_centavos, status, chave_envio, consentimento_em |
+| `Itens` | pedido_id, brinquedo_id, nome, quantidade, preco_centavos |
 | `Bloqueios` | id, data, brinquedo_id (vazio = dia todo), motivo |
+| `Pagamentos` | id, pedido_id, data, tipo (recebimento ou estorno), forma, valor_centavos |
+| `Despesas` | id, data, categoria, descricao, brinquedo_id, valor_centavos |
+| `AjustesEstoque` | id, brinquedo_id, quando, variacao, motivo |
+| `Config` | chave, valor (sem segredos) |
 | `Auditoria` | quando, acao, alvo, resultado |
 
 A função `setup()` cria abas, cabeçalhos, formatos e proteções. Senhas e chaves **nunca ficam na planilha**; ficam em Script Properties.
@@ -105,7 +132,10 @@ A função `setup()` cria abas, cabeçalhos, formatos e proteções. Senhas e ch
 | GET/PATCH | `/api/painel/pedidos` | dono |
 | GET/POST/PATCH | `/api/painel/brinquedos` | dono |
 | GET/POST/DELETE | `/api/painel/bloqueios` | dono |
-| GET | `/api/painel/resumo` | dono |
+| GET/POST | `/api/painel/pagamentos` | dono |
+| GET/POST/PATCH/DELETE | `/api/painel/despesas` | dono |
+| GET | `/api/painel/financeiro?mes=AAAA-MM` | dono |
+| GET/PATCH | `/api/painel/ajustes` | dono |
 
 Nenhuma rota pública devolve dado de cliente.
 
@@ -132,7 +162,7 @@ Nenhuma rota pública devolve dado de cliente.
 
 ## 8. Ordem de execução
 
-1. Aprovação deste escopo e da direção de arte.
+1. ~~Aprovação deste escopo e da direção de arte.~~ Feito.
 2. Home pronta em celular e desktop, com antes e depois. **Pausa para aprovação.**
 3. Apps Script, planilha e `/api`, com testes das regras da seção 4.
 4. Orçamento, pedido enviado e privacidade.
@@ -145,7 +175,7 @@ Nenhuma rota pública devolve dado de cliente.
 ## 9. Pendências
 
 **Do dono da empresa**
-- Preço e quantidade de cada brinquedo. A API atual não responde e esses dados não estão no repositório.
+- Preço e quantidade de cada brinquedo: ele mesmo cadastra no painel. Até lá, a prévia usa valores marcados como exemplo.
 - Os depoimentos de Maria Silva, João Pereira e Carla Mendes são de clientes reais? Sem confirmação, não entram.
 - "Com operador incluso" aparece até em pebolim e fliperama. Em quais é verdade?
 - Quais brinquedos ainda sem foto já podem ser alugados?
