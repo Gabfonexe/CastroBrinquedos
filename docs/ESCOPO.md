@@ -47,7 +47,7 @@ PrimeVue, PrimeFlex, axios e Tailwind saem: o site usa poucos componentes deles.
 
 **Hospedagem:** o plano gratuito da Vercel é restrito a uso pessoal e não comercial, e este site é comercial. A recomendação é o Cloudflare Pages, com 100 mil chamadas de função por dia no plano gratuito. Conferir os termos de uso comercial ao criar a conta.
 
-**Limites do Apps Script em conta Gmail comum:** 30 execuções simultâneas, 6 minutos por execução e 100 destinatários de e-mail por dia. É suficiente para este volume. Como a resposta costuma ser lenta, o catálogo terá cache e uma cópia no próprio site: a página nunca espera o backend para aparecer.
+**Limites do Apps Script em conta Gmail comum:** 30 execuções simultâneas, 6 minutos por execução e 100 destinatários de e-mail por dia. É suficiente para este volume. Como a resposta costuma ser lenta, o catálogo fica em cache e é atualizado por trás. A página aparece na hora e só a lista de brinquedos espera, na primeira visita.
 
 ## 3. Rotas
 
@@ -101,6 +101,8 @@ PrimeVue, PrimeFlex, axios e Tailwind saem: o site usa poucos componentes deles.
 24. **Cancelamento** não apaga pagamento. A devolução é lançada como estorno e reduz o recebido.
 25. **Valores são guardados em centavos**, para não haver erro de arredondamento.
 26. **Confirmar sem pagamento é permitido, mas avisado.** O painel pede o valor recebido e, se for zero, exige confirmar a exceção.
+27. **Taxa ou desconto** pode ser somado ao pedido em aberto, com motivo. Cobre a entrega fora da cidade.
+28. **Pedido por telefone** é lançado pelo dono no painel e segue as mesmas regras de estoque.
 
 ## 5. Planilha
 
@@ -108,17 +110,18 @@ Uma planilha só, com abas separadas para operação e administração. Duas pla
 
 | Aba | Colunas |
 |---|---|
-| `Brinquedos` | id, nome, descricao, idade, preco_centavos, estoque_total, em_manutencao, foto_id, publicado, ordem |
-| `Pedidos` | id, protocolo, criado_em, data_evento, nome, telefone, email, bairro, mensagem, total_centavos, status, chave_envio, consentimento_em |
+| `Brinquedos` | id, nome, descricao, idade, preco_centavos, estoque_total, em_manutencao, foto_id, situacao (publicado, em_breve ou oculto), ordem |
+| `Pedidos` | id, protocolo, criado_em, data_evento, nome, telefone, email, bairro, mensagem, total_centavos, ajuste_centavos, ajuste_motivo, status, origem, chave_envio, consentimento_em |
 | `Itens` | pedido_id, brinquedo_id, nome, quantidade, preco_centavos |
 | `Bloqueios` | id, data, brinquedo_id (vazio = dia todo), motivo |
 | `Pagamentos` | id, pedido_id, data, tipo (recebimento ou estorno), forma, valor_centavos |
 | `Despesas` | id, data, categoria, descricao, brinquedo_id, valor_centavos |
 | `AjustesEstoque` | id, brinquedo_id, quando, variacao, motivo |
 | `Config` | chave, valor (sem segredos) |
+| `Fotos` | id, mime e partes da imagem. Ficam na planilha para o script não precisar de acesso ao Drive. |
 | `Auditoria` | quando, acao, alvo, resultado |
 
-A função `setup()` cria abas, cabeçalhos, formatos e proteções. Senhas e chaves **nunca ficam na planilha**; ficam em Script Properties.
+O menu **Castro Brinquedos** da planilha cria abas, cabeçalhos, e formatos. Senhas e chaves **nunca ficam na planilha**; ficam em Script Properties.
 
 ## 6. API
 
