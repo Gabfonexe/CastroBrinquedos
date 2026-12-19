@@ -30,7 +30,8 @@ await sharp(ORIGEM + 'play.png').resize(64, 64, { fit: 'contain', background: '#
 await sharp(ORIGEM + 'play.png').resize(180, 180, { fit: 'contain', background: '#fff' }).flatten({ background: '#fff' })
   .png().toFile('public/apple-touch-icon.png')
 
-const icones = ['whatsapp', 'instagram', 'plus', 'minus', 'map-marker']
+const icones = ['whatsapp', 'instagram', 'plus', 'minus', 'map-marker',
+  'home', 'calendar', 'list', 'box', 'wallet', 'cog', 'sign-out', 'trash', 'pencil', 'chevron-left', 'chevron-right', 'times', 'ban']
 const simbolos = await Promise.all(icones.map(async (nome) => {
   const svg = await readFile(`node_modules/primeicons/raw-svg/${nome}.svg`, 'utf8')
   const miolo = svg.replace(/^[\s\S]*?<svg[^>]*>/, '').replace('</svg>', '').replace(/ id="[^"]*"/g, '')

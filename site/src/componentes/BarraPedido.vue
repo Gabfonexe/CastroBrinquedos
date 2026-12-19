@@ -7,7 +7,7 @@
           <p class="num"><strong>{{ total }}</strong></p>
           <p class="barra__detalhe">{{ totalItens }} {{ totalItens === 1 ? 'brinquedo' : 'brinquedos' }}, {{ quando }}</p>
         </div>
-        <a class="botao botao--sol" :href="linkPedido" target="_blank" rel="noopener noreferrer"><Icone nome="whatsapp" /> Pedir orçamento</a>
+        <RouterLink class="botao botao--sol" to="/orcamento">Pedir orçamento</RouterLink>
       </div>
     </aside>
   </Transition>
@@ -17,13 +17,11 @@
 import { mapState } from 'pinia'
 import { dataCurta, dinheiro } from '../servicos/formato'
 import { usePedido } from '../stores/pedido'
-import Icone from './Icone.vue'
 
 export default {
   name: 'BarraPedido',
-  components: { Icone },
   computed: {
-    ...mapState(usePedido, ['totalItens', 'totalCentavos', 'data', 'linkPedido']),
+    ...mapState(usePedido, ['totalItens', 'totalCentavos', 'data']),
     total() { return dinheiro(this.totalCentavos) },
     quando() { return this.data ? dataCurta(this.data) : 'sem data' },
   },

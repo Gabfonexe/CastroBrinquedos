@@ -13,23 +13,27 @@
         <h2>Contato</h2>
         <ul>
           <li><Icone nome="map-marker" /> {{ empresa.cidade }}</li>
-          <li><a :href="whats" target="_blank" rel="noopener noreferrer"><Icone nome="whatsapp" /> {{ empresa.telefone }}</a></li>
+          <li><a :href="whats" target="_blank" rel="noopener noreferrer"><Icone nome="whatsapp" /> {{ telefone }}</a></li>
           <li><a :href="empresa.instagram" target="_blank" rel="noopener noreferrer"><Icone nome="instagram" /> @castrobrinquedos</a></li>
         </ul>
       </div>
     </div>
-    <p class="faixa rodape__fim">© {{ ano }} Castro Brinquedos. Site por Gabriel Fonseca.</p>
+    <p class="faixa rodape__fim">© {{ ano }} Castro Brinquedos. Site por Gabriel Fonseca. <RouterLink to="/privacidade">Privacidade</RouterLink></p>
   </footer>
 </template>
 
 <script>
-import { empresa, linkWhatsapp } from '../dados/empresa'
+import { empresa, linkWhatsapp, telefoneBonito } from '../dados/empresa'
 import Icone from './Icone.vue'
 
 export default {
   name: 'Rodape',
   components: { Icone },
-  data: () => ({ empresa, ano: new Date().getFullYear(), whats: linkWhatsapp('Olá! Vim pelo site da Castro Brinquedos.') }),
+  data: () => ({ empresa, ano: new Date().getFullYear(), }),
+  computed: {
+    telefone() { return telefoneBonito(empresa.whatsapp) },
+    whats() { return linkWhatsapp('Olá! Vim pelo site da Castro Brinquedos.') },
+  },
 }
 </script>
 

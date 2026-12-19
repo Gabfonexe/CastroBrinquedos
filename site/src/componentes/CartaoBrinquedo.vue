@@ -1,20 +1,17 @@
 <template>
   <li class="cartao" :class="{ 'cartao--alto': destaque, 'cartao--fora': esgotado }">
     <div class="cartao__foto">
-      <Foto :nome="brinquedo.foto" :alt="brinquedo.alt" tamanhos="(min-width: 900px) 420px, (min-width: 560px) 50vw, 100vw" />
+      <Foto :nome="brinquedo.foto" :alt="brinquedo.nome" tamanhos="(min-width: 900px) 420px, (min-width: 560px) 50vw, 100vw" />
       <p class="etiqueta num"><strong>{{ preco }}</strong> por dia</p>
     </div>
     <div class="cartao__corpo">
       <div>
         <h3>{{ brinquedo.nome }}</h3>
-        <p class="cartao__idade">{{ brinquedo.idade }}</p>
+        <p v-if="brinquedo.idade" class="cartao__idade">{{ brinquedo.idade }}</p>
+        <p v-if="brinquedo.descricao" class="cartao__descricao">{{ brinquedo.descricao }}</p>
         <p v-if="livres" class="cartao__livre" :class="{ 'cartao__livre--nao': esgotado }">{{ situacao }}</p>
       </div>
-      <div v-if="quantidade" class="passo">
-        <button type="button" :aria-label="`Tirar um ${brinquedo.nome}`" @click="definirQuantidade(brinquedo, quantidade - 1)"><Icone nome="minus" /></button>
-        <span class="num" aria-live="polite"><span class="so-leitor">Quantidade: </span>{{ quantidade }}</span>
-        <button type="button" :aria-label="`Mais um ${brinquedo.nome}`" :disabled="quantidade >= max" @click="definirQuantidade(brinquedo, quantidade + 1)"><Icone nome="plus" /></button>
-      </div>
+      <Passo v-if="quantidade" :brinquedo="brinquedo" />
       <button v-else type="button" class="botao botao--linha" :disabled="esgotado" :aria-label="esgotado ? `${brinquedo.nome} reservado` : `Adicionar ${brinquedo.nome}`" @click="definirQuantidade(brinquedo, 1)">
         <Icone v-if="!esgotado" nome="plus" /> {{ esgotado ? 'Reservado' : 'Adicionar' }}
       </button>
@@ -28,10 +25,11 @@ import { dinheiro } from '../servicos/formato'
 import { usePedido } from '../stores/pedido'
 import Foto from './Foto.vue'
 import Icone from './Icone.vue'
+import Passo from './Passo.vue'
 
 export default {
   name: 'CartaoBrinquedo',
-  components: { Foto, Icone },
+  components: { Foto, Icone, Passo },
   props: { brinquedo: { type: Object, required: true }, destaque: Boolean },
   computed: {
     ...mapState(usePedido, ['livres', 'quantidades']),
@@ -59,14 +57,10 @@ export default {
 .cartao__corpo { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; padding-top: 14px; }
 h3 { font-size: var(--t-lg); }
 .cartao__idade { color: var(--muted); margin-top: 2px; }
+.cartao__descricao { font-size: var(--t-sm); margin-top: 4px; }
 .cartao__livre { font-size: var(--t-sm); font-weight: 700; color: var(--accent); }
 .cartao__livre--nao { color: var(--danger); }
 .botao { flex: none; padding-inline: 16px; }
-.passo { flex: none; display: flex; align-items: center; border-radius: var(--raio-p); background: var(--accent); color: #fff; }
-.passo button { display: grid; place-items: center; width: 46px; height: 48px; border: 0; background: none; transition: transform 120ms var(--saida); }
-.passo button:active { transform: scale(0.9); }
-.passo button:disabled { opacity: 0.45; cursor: not-allowed; transform: none; }
-.passo > span { min-width: 22px; text-align: center; font-weight: 700; }
 @media (min-width: 900px) {
   .cartao--alto { grid-row: span 2; }
   .cartao--alto .cartao__foto { flex: 1; aspect-ratio: auto; min-height: 0; }

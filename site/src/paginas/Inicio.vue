@@ -10,7 +10,7 @@
           <CampoData id="data-hero" @definida="irAoCatalogo" />
         </div>
         <div class="hero__foto">
-          <Foto nome="pula-pula-festa" alt="Pula-pula montado em um gramado com bandeirinhas de festa" tamanhos="(min-width: 900px) 600px, 100vw" :altura="957" prioridade />
+          <Foto nome="local:pula-pula-festa" alt="Pula-pula montado em um gramado com bandeirinhas de festa" tamanhos="(min-width: 900px) 600px, 100vw" :altura="957" prioridade />
         </div>
       </div>
     </section>
@@ -25,7 +25,10 @@
       </div>
       <p role="status" :class="{ catalogo__aviso: aviso }">{{ aviso }}</p>
 
-      <p v-if="carregando" role="status">Carregando os brinquedos...</p>
+      <div v-if="carregando" role="status">
+        <span class="so-leitor">Carregando os brinquedos</span>
+        <div class="grade" aria-hidden="true"><div v-for="n in 3" :key="n" class="espera"></div></div>
+      </div>
       <div v-else-if="falhou || !brinquedos.length" class="falha">
         <p>A lista não carregou agora. Chame no WhatsApp que a gente passa os brinquedos e os preços.</p>
         <button type="button" class="botao" @click="carregar">Tentar de novo</button>
@@ -34,7 +37,7 @@
         <CartaoBrinquedo v-for="(b, i) in vitrine" :key="b.id" :brinquedo="b" :destaque="i === 0" />
       </ul>
 
-      <div class="breve">
+      <div v-if="emBreve.length" class="breve">
         <h3>Chegando em breve</h3>
         <ul><li v-for="nome in emBreve" :key="nome">{{ nome }}</li></ul>
         <a :href="linkBreve" target="_blank" rel="noopener noreferrer">Perguntar sobre um deles</a>
@@ -45,7 +48,7 @@
       <div class="faixa passos__grade">
         <h2 id="t-como">Da escolha à festa montada</h2>
         <ol>
-          <li><h3>Escolha a data e os brinquedos</h3><p>O total aparece na hora. Você manda o pedido pelo WhatsApp, sem criar conta.</p></li>
+          <li><h3>Escolha a data e os brinquedos</h3><p>O total aparece na hora. Você envia o pedido em um minuto, sem criar conta.</p></li>
           <li><h3>A gente confirma e você paga</h3><p>PIX, transferência, cartão de crédito ou dinheiro. A data fica reservada depois do pagamento.</p></li>
           <li><h3>No dia, chega e fica montado</h3><p>A entrega e a montagem são feitas com antecedência. O transporte está incluso dentro da cidade.</p></li>
         </ol>
@@ -89,7 +92,6 @@ import Icone from '../componentes/Icone.vue'
 import Rodape from '../componentes/Rodape.vue'
 import Topo from '../componentes/Topo.vue'
 import { linkWhatsapp } from '../dados/empresa'
-import { emBreve } from '../dados/exemplos'
 import { dataPorExtenso } from '../servicos/formato'
 import { usePedido } from '../stores/pedido'
 
@@ -97,8 +99,6 @@ export default {
   name: 'Inicio',
   components: { BarraPedido, CampoData, CartaoBrinquedo, Foto, Icone, Rodape, Topo },
   data: () => ({
-    emBreve,
-    linkBreve: linkWhatsapp('Olá! Vi no site os brinquedos que estão chegando e queria saber mais.'),
     duvidas: [
       { p: 'Com quanta antecedência preciso reservar?', r: 'Recomendamos pelo menos 1 dia antes do evento, para garantir a disponibilidade.' },
       { p: 'O transporte está incluso no valor?', r: 'Sim, para eventos dentro da cidade. Fora da cidade pode haver uma taxa, que a gente informa antes de você fechar.' },
@@ -107,7 +107,8 @@ export default {
     ],
   }),
   computed: {
-    ...mapState(usePedido, ['brinquedos', 'vitrine', 'carregando', 'falhou', 'data', 'livres', 'aviso', 'totalItens']),
+    ...mapState(usePedido, ['brinquedos', 'vitrine', 'emBreve', 'carregando', 'falhou', 'data', 'livres', 'aviso', 'totalItens']),
+    linkBreve() { return linkWhatsapp('Olá! Vi no site os brinquedos que estão chegando e queria saber mais.') },
     tituloCatalogo() { return this.data ? `Sua festa: ${dataPorExtenso(this.data)}` : 'Os brinquedos' },
     subCatalogo() {
       if (!this.data) return 'Escolha a data para ver o que está livre.'
@@ -140,6 +141,7 @@ h1 { font-size: var(--t-display); font-weight: 700; line-height: 1.02; letter-sp
 .catalogo__data :deep(label) { font: 600 var(--t-sm)/1.2 var(--corpo); margin-bottom: 6px; }
 .catalogo__aviso { background: var(--surface); border-radius: var(--raio-p); padding: 12px 16px; margin-bottom: 24px; font-weight: 600; }
 .grade { display: grid; gap: 36px 24px; }
+.espera { aspect-ratio: 4 / 3; border-radius: var(--raio); background: var(--surface); }
 .falha { background: var(--surface); padding: 24px; border-radius: var(--raio); display: grid; gap: 16px; justify-items: start; }
 .breve { margin-top: 56px; padding-top: 24px; border-top: 1px solid var(--border); }
 .breve h3 { font-size: var(--t-lg); }

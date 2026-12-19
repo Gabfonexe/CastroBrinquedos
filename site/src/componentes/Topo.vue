@@ -1,12 +1,12 @@
 <template>
-  <p v-if="previa" class="previa">Prévia: preços, estoque e datas livres são exemplos.</p>
+  <p v-if="exemplo" class="previa">Prévia: preços, estoque e datas livres são exemplos.</p>
   <header class="topo">
     <div class="faixa topo__linha">
-      <a href="#inicio" class="topo__logo"><img src="/logo.webp" alt="Castro Brinquedos, início" width="165" height="168" /></a>
+      <RouterLink to="/" class="topo__logo"><img src="/logo.webp" alt="Castro Brinquedos, início" width="165" height="168" /></RouterLink>
       <nav aria-label="Principal" class="topo__nav">
-        <a href="#brinquedos">Brinquedos</a>
-        <a href="#como-funciona">Como funciona</a>
-        <a href="#duvidas">Dúvidas</a>
+        <RouterLink :to="{ path: '/', hash: '#brinquedos' }">Brinquedos</RouterLink>
+        <RouterLink :to="{ path: '/', hash: '#como-funciona' }">Como funciona</RouterLink>
+        <RouterLink :to="{ path: '/', hash: '#duvidas' }">Dúvidas</RouterLink>
       </nav>
       <a class="botao botao--whats" :href="whats" target="_blank" rel="noopener noreferrer">
         <Icone nome="whatsapp" /> WhatsApp
@@ -16,17 +16,18 @@
 </template>
 
 <script>
+import { mapState } from 'pinia'
 import Icone from './Icone.vue'
 import { linkWhatsapp } from '../dados/empresa'
-import { usandoExemplos } from '../servicos/api'
+import { usePedido } from '../stores/pedido'
 
 export default {
   name: 'Topo',
   components: { Icone },
-  data: () => ({
-    previa: usandoExemplos,
-    whats: linkWhatsapp('Olá! Vim pelo site e quero alugar brinquedos para uma festa.'),
-  }),
+  computed: {
+    ...mapState(usePedido, ['exemplo']),
+    whats() { return linkWhatsapp('Olá! Vim pelo site e quero alugar brinquedos para uma festa.') },
+  },
 }
 </script>
 

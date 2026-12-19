@@ -1,5 +1,5 @@
 <template>
-  <form class="campo" novalidate @submit.prevent="enviar">
+  <form class="escolha" novalidate @submit.prevent="enviar">
     <label :for="id">Que dia é a festa?</label>
     <div class="campo__linha">
       <input
@@ -49,5 +49,5 @@ input {
 }
 input[aria-invalid] { border-color: var(--danger); }
 .botao { flex: 1 1 190px; min-height: 52px; }
-.campo__erro { margin-top: 8px; color: var(--danger); font-weight: 600; }
+
 </style>

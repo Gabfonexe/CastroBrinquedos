@@ -1,20 +1,28 @@
-import { catalogoExemplo, livresExemplo } from '../dados/exemplos'
-
-export const usandoExemplos = import.meta.env.VITE_EXEMPLOS === 'true'
-
-async function buscar(caminho) {
-  const r = await fetch(caminho, { headers: { Accept: 'application/json' } })
-  if (!r.ok) throw new Error(`HTTP ${r.status}`)
-  return r.json()
+export class ErroApi extends Error {
+  constructor(codigo, mensagem, detalhes) {
+    super(mensagem)
+    this.codigo = codigo
+    this.detalhes = detalhes
+  }
 }
 
-export async function listarBrinquedos() {
-  if (usandoExemplos) return catalogoExemplo
-  return (await buscar('/api/catalogo')).brinquedos
+export async function pedir(metodo, caminho, corpo) {
+  let r
+  try {
+    r = await fetch('/api' + caminho, {
+      method: metodo,
+      headers: corpo === undefined ? {} : { 'Content-Type': 'application/json' },
+      body: corpo === undefined ? undefined : JSON.stringify(corpo),
+    })
+  } catch {
+    throw new ErroApi('REDE', 'Sem conexão. Confira a internet e tente de novo.')
+  }
+  const dados = await r.json().catch(() => null)
+  if (r.ok && dados) return dados
+  throw new ErroApi(dados?.codigo ?? 'INTERNO', dados?.mensagem ?? 'Algo falhou. Tente de novo.', dados?.detalhes)
 }
 
+export const listarCatalogo = () => pedir('GET', '/catalogo')
 // Devolve { idDoBrinquedo: quantidadeLivre } para o dia pedido.
-export async function livresNoDia(data) {
-  if (usandoExemplos) return livresExemplo(data)
-  return (await buscar(`/api/disponibilidade?mes=${data.slice(0, 7)}`)).dias[data]
-}
+export const livresNoDia = async (data) => (await pedir('GET', `/disponibilidade?mes=${data.slice(0, 7)}`)).dias[data]
+export const enviarPedido = (pedido) => pedir('POST', '/pedidos', pedido)
