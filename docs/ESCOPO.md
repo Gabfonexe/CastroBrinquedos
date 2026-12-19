@@ -1,0 +1,155 @@
+# Castro Brinquedos: escopo, regras de negócio e segurança
+
+**Status:** proposta, aguardando aprovação.
+
+## 1. Diagnóstico do que existe
+
+| Item | Situação |
+|---|---|
+| Landing (`castro-brinquedos.vercel.app`) | No ar. HTML único. Só leva ao WhatsApp; não mostra preço nem disponibilidade. |
+| Orçamento (`castro-brinquedos-1r7b.vercel.app`) | No ar, mas sem brinquedos: `/products` responde erro 500. Nos testes, a tela no celular ficou presa no carregamento por mais de 20 s. |
+| Peso da página | Landing: 6,3 MB no celular. Orçamento: de 4,2 a 5,6 MB. |
+| Cabeçalhos de segurança | Só HSTS. Faltam CSP, `X-Frame-Options`, `nosniff`, `Referrer-Policy` e `Permissions-Policy`. |
+| Recursos externos | Tailwind, Font Awesome, SweetAlert2 e Google Fonts por CDN. |
+
+### Problemas que não podem passar para a versão nova
+
+**Segurança**
+- `GET /users` devolve nome, e-mail e telefone de todos os clientes **sem login**.
+- `PUT /alterar` permite alterar qualquer cliente sem login.
+- A senha do painel é comparada em texto puro e gravada no cookie de sessão, que é assinado, mas legível.
+- `debug = True` e CORS aberto para qualquer origem.
+
+**Regra de negócio**
+- O valor do pedido vem do navegador e é aceito sem conferência.
+- O total soma o preço, mas ignora a quantidade.
+- O estoque é global, não por data: alugar para dezembro tira o brinquedo de novembro.
+- Ao remover um brinquedo, `disabledDates.pop()` libera a última data da lista, que pode ser de outro item.
+- A mensagem de sucesso aparece antes de o servidor responder, mesmo se o envio falhar.
+
+## 2. Arquitetura proposta
+
+```
+Navegador (Vue 3)  ->  /api no mesmo domínio  ->  Apps Script  ->  Google Sheets
+                       (função gratuita)           (regras e API)    (banco)
+```
+
+As regras e os dados ficam no Apps Script e na planilha. A função `/api` é uma camada fina, necessária porque o Apps Script sozinho **não lê o IP do visitante, não recebe cabeçalhos da requisição e não grava cookie seguro**. Sem ela, o token do painel ficaria acessível ao JavaScript e o limite de envios por visitante não seria possível.
+
+| Parte | Tecnologia |
+|---|---|
+| Site e painel | Vue 3 (`<script setup>`), Vite, Vue Router, Pinia, CSS com tokens. Painel em pacote separado, que o visitante não baixa. |
+| `/api` | Função em JavaScript padrão Web, portável entre Cloudflare e Vercel |
+| Backend | Apps Script em V8, versionado no Git e publicado com `clasp` |
+| Banco | Planilha privada na conta Google do dono |
+
+PrimeVue, PrimeFlex, axios e Tailwind saem: o site usa poucos componentes deles.
+
+**Hospedagem:** o plano gratuito da Vercel é restrito a uso pessoal e não comercial, e este site é comercial. A recomendação é o Cloudflare Pages, com 100 mil chamadas de função por dia no plano gratuito. Conferir os termos de uso comercial ao criar a conta.
+
+**Limites do Apps Script em conta Gmail comum:** 30 execuções simultâneas, 6 minutos por execução e 100 destinatários de e-mail por dia. É suficiente para este volume. Como a resposta costuma ser lenta, o catálogo terá cache e uma cópia no próprio site: a página nunca espera o backend para aparecer.
+
+## 3. Rotas
+
+| Rota | Conteúdo |
+|---|---|
+| `/` | Home e catálogo |
+| `/orcamento` | Data, brinquedos, dados e revisão |
+| `/pedido-enviado` | Protocolo e botão do WhatsApp com a mensagem pronta |
+| `/privacidade` | Política de privacidade |
+| `/painel/entrar` | Login |
+| `/painel` | Hoje: entregas, retiradas e pedidos novos |
+| `/painel/pedidos` | Lista, filtros, detalhe e mudança de status |
+| `/painel/agenda` | Mês com ocupação por dia e bloqueio de datas |
+| `/painel/brinquedos` | Preço, estoque, manutenção, foto e publicação |
+| `/painel/resumo` | Faturamento confirmado por mês e brinquedos mais alugados |
+
+**Fora desta versão:** pagamento online, conta de cliente, contrato digital, cálculo de frete, nota fiscal e mais de um perfil de usuário.
+
+## 4. Regras de negócio
+
+1. **Preço vem do servidor.** O navegador envia só brinquedo e quantidade. Total = soma de preço x quantidade. O preço é gravado no pedido e não muda se a tabela mudar depois.
+2. **Disponibilidade é por data:** `estoque total - em manutenção - quantidade em pedidos confirmados naquele dia`.
+3. **Só pedido confirmado ocupa estoque**, como já diz o site: a reserva vale após o pagamento.
+4. **Confirmar confere de novo.** Sob trava (`LockService`), para duas confirmações não venderem a mesma unidade. Se não houver estoque, a confirmação é recusada e o painel mostra o conflito.
+5. **Devolução é automática.** Como o cálculo é por data, o brinquedo volta no dia seguinte. A rotina de 6 horas deixa de existir.
+6. **Status:** `novo -> em contato -> confirmado -> concluído`. `Cancelado` pode vir de qualquer um antes de concluído e libera o estoque. Pedido não é apagado pelo painel.
+7. **Datas:** a partir de amanhã e até 12 meses. O dono pode bloquear um dia inteiro ou um brinquedo em um dia, com motivo interno.
+8. **Quantidade:** de 1 até o disponível na data. Trocar a data revalida o pedido e avisa o que mudou.
+9. **Frete:** incluso na cidade. Fora dela, o site informa que pode haver taxa, a combinar.
+10. **Envio repetido não duplica:** cada tentativa leva uma chave única.
+11. **Sucesso só depois da resposta do servidor.** Em caso de falha, os dados continuam na tela e o WhatsApp é oferecido com o pedido pronto, para não perder a venda.
+12. **Aviso ao dono:** e-mail a cada pedido novo, com link para o painel.
+
+## 5. Planilha
+
+| Aba | Colunas |
+|---|---|
+| `Brinquedos` | id, nome, descricao, idade, preco, estoque_total, em_manutencao, foto_id, publicado, ordem |
+| `Pedidos` | id, protocolo, criado_em, data_evento, nome, telefone, email, bairro, mensagem, total, status, chave_envio, consentimento_em |
+| `Itens` | pedido_id, brinquedo_id, nome, quantidade, preco_unitario |
+| `Bloqueios` | id, data, brinquedo_id (vazio = dia todo), motivo |
+| `Auditoria` | quando, acao, alvo, resultado |
+
+A função `setup()` cria abas, cabeçalhos, formatos e proteções. Senhas e chaves **nunca ficam na planilha**; ficam em Script Properties.
+
+## 6. API
+
+| Método | Rota | Acesso |
+|---|---|---|
+| GET | `/api/catalogo` | público, com cache |
+| GET | `/api/disponibilidade?mes=AAAA-MM` | público; devolve só quantidades |
+| POST | `/api/pedidos` | público, com limite |
+| GET | `/api/foto/:id` | público; só fotos cadastradas |
+| POST | `/api/painel/entrar` e `/sair` | dono |
+| GET/PATCH | `/api/painel/pedidos` | dono |
+| GET/POST/PATCH | `/api/painel/brinquedos` | dono |
+| GET/POST/DELETE | `/api/painel/bloqueios` | dono |
+| GET | `/api/painel/resumo` | dono |
+
+Nenhuma rota pública devolve dado de cliente.
+
+## 7. Segurança
+
+| Risco | Controle |
+|---|---|
+| Chamar o Apps Script direto | Toda chamada leva assinatura HMAC com horário e código de uso único. Sem assinatura válida, é recusada. |
+| Roubo de sessão | Cookie `HttpOnly`, `Secure`, `SameSite=Strict`. No servidor fica só o hash do token. Expira em 8 horas. |
+| Senha vazada ou testada em massa | PBKDF2-SHA256 com sal, mínimo de 12 caracteres e bloqueio temporário após 5 erros. |
+| Requisição forjada (CSRF) | `SameSite=Strict` e conferência de `Origin` em toda escrita. |
+| Fórmula maliciosa na planilha | Texto iniciado por `=`, `+`, `-` ou `@` é neutralizado e as colunas são formatadas como texto. |
+| Preço ou estoque adulterado | Cálculo e validação só no servidor. Campo desconhecido é recusado. |
+| Spam de pedidos | Campo armadilha, limite por IP e por telefone e teto diário. |
+| XSS | Sem `v-html`. CSP sem `unsafe-inline` nem `unsafe-eval` em scripts. |
+| Upload malicioso | Só JPEG, PNG ou WebP, conferido pelo conteúdo, com limite de tamanho e reprocessado no navegador. |
+| Vazamento em erro ou log | Mensagem genérica para fora. Auditoria sem telefone nem e-mail. |
+
+**Cabeçalhos:** conjunto A+ com CSP `default-src 'self'` e `connect-src 'self'`, possível porque tudo fica no mesmo domínio. Primeiro em modo de relatório; definitivo depois de zerar violações e com aprovação.
+
+**Responsabilidade do dono:** verificação em duas etapas na conta Google e planilha sem compartilhamento por link. Quem acessa essa conta acessa tudo.
+
+**LGPD:** coleta só o necessário para o orçamento, com aviso no formulário. Proposta: anonimizar pedidos não confirmados após 12 meses. A política citará apenas Google e a hospedagem. Sem rastreamento e, portanto, sem banner de cookies.
+
+## 8. Ordem de execução
+
+1. Aprovação deste escopo e da direção de arte.
+2. Home pronta em celular e desktop, com antes e depois. **Pausa para aprovação.**
+3. Apps Script, planilha e `/api`, com testes das regras da seção 4.
+4. Orçamento, pedido enviado e privacidade.
+5. Painel.
+6. Cabeçalhos, Playwright em todas as telas e Lighthouse.
+7. Guia de instalação para publicar na conta do dono.
+
+`Back/`, `Front/` e `LandingPage/` só saem do repositório no fim, com aprovação. O histórico permanece no Git.
+
+## 9. Pendências
+
+**Do dono da empresa**
+- Preço e quantidade de cada brinquedo. A API atual não responde e esses dados não estão no repositório.
+- Os depoimentos de Maria Silva, João Pereira e Carla Mendes são de clientes reais? Sem confirmação, não entram.
+- "Com operador incluso" aparece até em pebolim e fliperama. Em quais é verdade?
+- Quais brinquedos ainda sem foto já podem ser alugados?
+- Bairros e cidades atendidos sem taxa.
+- O e-mail `contato@castrobrinquedos.com.br` está ativo?
+- CNPJ ou nome do responsável, para a política de privacidade.
+- Um inflável pode sair duas vezes no mesmo dia? O código antigo deixou essa dúvida anotada. Até a resposta, vale uma locação por dia.
