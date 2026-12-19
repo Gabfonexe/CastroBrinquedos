@@ -1,0 +1,79 @@
+@font-face { font-family: 'Fredoka'; src: url('/fontes/fredoka.woff2') format('woff2'); font-weight: 300 700; font-display: swap; }
+@font-face { font-family: 'Figtree'; src: url('/fontes/figtree.woff2') format('woff2'); font-weight: 300 900; font-display: swap; }
+
+:root {
+  --accent: #7340e0;
+  --accent-forte: #5f2fc8;
+  --accent-contrast: #fff;
+  --brand: #8a4fff;
+  --sun: #ffd600;
+  --sun-forte: #ffe04a;
+  --coral: #ff5252;
+  --sky: #4f8aff;
+  --text: #24104f;
+  --muted: #5e5278;
+  --bg: #fff;
+  --surface: #f6f2ff;
+  --border: #dcd2f0;
+  --campo-borda: #8a7aab;
+  --danger: #c42b2b;
+  --whats: #25d366;
+
+  --titulo: 'Fredoka', 'Trebuchet MS', sans-serif;
+  --corpo: 'Figtree', system-ui, sans-serif;
+  --t-sm: 0.875rem;
+  --t-md: 1.125rem;
+  --t-lg: 1.375rem;
+  --t-xl: 1.875rem;
+  --t-2xl: clamp(1.875rem, 1.4rem + 2vw, 2.75rem);
+  --t-display: clamp(2.625rem, 1.6rem + 4.2vw, 4.25rem);
+
+  --raio: 12px;
+  --raio-p: 8px;
+  --saida: cubic-bezier(0.22, 1, 0.36, 1);
+  --topo: 72px;
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+html { scroll-behavior: smooth; scroll-padding-top: calc(var(--topo) + 16px); -webkit-text-size-adjust: 100%; }
+body { margin: 0; font: 400 1rem/1.6 var(--corpo); color: var(--text); background: var(--bg); -webkit-font-smoothing: antialiased; }
+h1, h2, h3, p, ul, ol { margin: 0; padding: 0; }
+ul, ol { list-style: none; }
+h1, h2, h3 { font-family: var(--titulo); font-weight: 600; line-height: 1.1; text-wrap: balance; }
+h2 { font-size: var(--t-2xl); }
+img { display: block; max-width: 100%; }
+a { color: var(--accent); text-underline-offset: 3px; }
+button, input { font: inherit; color: inherit; }
+button { cursor: pointer; }
+:focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; border-radius: 4px; }
+.escuro :focus-visible { outline-color: var(--sun); }
+
+.faixa { width: min(1200px, 100% - 40px); margin-inline: auto; }
+.num { font-variant-numeric: tabular-nums; }
+.so-leitor { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.icone { width: 1.5em; height: 1.5em; fill: currentColor; flex: none; }
+
+.botao {
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  min-height: 48px; padding: 10px 22px; border: 0; border-radius: var(--raio-p);
+  font-weight: 700; line-height: 1.2; text-decoration: none; text-align: center;
+  background: var(--accent); color: var(--accent-contrast);
+  transition: background-color 150ms, transform 120ms var(--saida);
+}
+.botao:active { transform: scale(0.97); }
+.botao--sol { background: var(--sun); color: var(--text); }
+.botao--whats { background: var(--whats); color: var(--text); }
+.botao--linha { background: transparent; color: var(--text); box-shadow: inset 0 0 0 1.5px var(--campo-borda); }
+.botao:disabled { background: var(--surface); color: var(--muted); box-shadow: none; cursor: not-allowed; transform: none; }
+@media (hover: hover) {
+  .botao:hover:not(:disabled) { background: var(--accent-forte); }
+  .botao--sol:hover:not(:disabled) { background: var(--sun-forte); }
+  .botao--whats:hover:not(:disabled) { background: #4be084; }
+  .botao--linha:hover:not(:disabled) { background: var(--surface); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  *, *::before, *::after { animation-duration: 1ms !important; transition-duration: 1ms !important; }
+  .botao:active { transform: none; }
+}

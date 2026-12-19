@@ -51,11 +51,11 @@ Todos os pares passam em AA. Hoje não passam: branco sobre coral (3,19), usado 
 
 ## Imagem
 
-Só fotos reais da Castro, em AVIF/WebP. O hero usa o tobogã, a melhor foto do acervo. Sem banco de imagens e sem imagem gerada por IA. Brinquedo sem foto entra em uma lista de "em breve", não em um card repetido.
+Só fotos reais da Castro, em AVIF/WebP. O hero usa o pula-pula no gramado com bandeirinhas; o tobogã fica em destaque no catálogo, para nenhuma foto se repetir. Sem banco de imagens e sem imagem gerada por IA. Brinquedo sem foto entra em uma lista de "em breve", não em um card repetido.
 
 ## Layout da home
 
-1. **Hero**: foto grande do tobogã, título curto e **campo de data** com "Ver o que está livre". Começa pelo que decide a compra.
+1. **Hero**: foto grande do pula-pula em festa, título curto e **campo de data** com "Ver o que está livre". Começa pelo que decide a compra.
 2. **Brinquedos**: catálogo com tamanhos variados, preço por dia, idade indicada e disponibilidade na data escolhida.
 3. **Como funciona**: três linhas numeradas em lista, sem cards.
 4. **Dúvidas que travam a compra**: transporte, pagamento e antecedência, com as respostas atuais do FAQ.
