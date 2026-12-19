@@ -196,3 +196,7 @@ test('LGPD: anonimiza só o que não virou locação', async () => {
   gas.estado.agora += 400 * 864e5; gas.global.anonimizarAntigos()
   assert.deepEqual(gas.global.ler('Pedidos').map((p) => p.nome).sort(), ['Ana', 'Anonimizado'])
 })
+test('cadastro inicial não publica nada sem preço e não repete', async () => {
+  const novo = criarSimulador(); novo.global.cadastroInicial(); novo.global.cadastroInicial()
+  assert.equal(novo.global.ler('Brinquedos').length, 12); assert.equal(novo.global.verCatalogo().brinquedos.length, 0)
+})

@@ -12,6 +12,7 @@ function onOpen() {
 function instalar() {
   prepararAbas()
   if (!ler('Config').some((l) => l.chave === 'email_aviso')) gravarConfig({ ...CONFIG_PADRAO, email_aviso: Session.getEffectiveUser().getEmail() })
+  cadastroInicial()
   if (!ScriptApp.getProjectTriggers().some((t) => t.getHandlerFunction() === 'anonimizarAntigos')) {
     ScriptApp.newTrigger('anonimizarAntigos').timeBased().onMonthDay(1).atHour(4).create()
   }
@@ -76,4 +77,22 @@ function anonimizarAntigos() {
     })
     if (n) auditar('anonimizar', 'pedidos', String(n))
   })
+}
+
+// Primeira vez: deixa os brinquedos já conhecidos no cadastro, sem preço e fora do site.
+// O dono só informa preço e estoque e publica.
+function cadastroInicial() {
+  if (ler('Brinquedos').length) return
+  const comFoto = [
+    ['Tobogã inflável', 'A partir de 5 anos', 'toboga'],
+    ['Pula-pula médio', 'De 3 a 10 anos', 'pula-pula-medio'],
+    ['Casa de bolinhas pequena', 'De 2 a 8 anos', 'casa-bolinha-pequena'],
+    ['Pula-pula grande', 'Todas as idades', 'pula-pula-grande'],
+    ['Casa de bolinhas grande', 'De 2 a 8 anos', 'casa-bolinha-grande'],
+  ]
+  const semFoto = ['Futebol de sabão', 'Guerra de cotonete', 'Castelinho inflável', 'Touro mecânico', 'Pebolim', 'Fliperama', 'Máquina de algodão-doce']
+  const linha = (nome, idade, foto, situacao, ordem) => ({ id: Utilities.getUuid(), nome, idade, foto_id: foto && 'local:' + foto, situacao, ordem })
+  inserir('Brinquedos',
+    ...comFoto.map(([n, i, f], k) => linha(n, i, f, 'oculto', k + 1)),
+    ...semFoto.map((n, k) => linha(n, '', '', 'em_breve', comFoto.length + k + 1)))
 }
