@@ -7,6 +7,7 @@
     "dev": "vite",
     "build": "vite build",
     "preview": "vite preview",
+    "test": "node --test ../apps-script/testes/regras.test.mjs",
     "recursos": "node scripts/recursos.mjs"
   },
   "dependencies": {
