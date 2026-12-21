@@ -29,9 +29,12 @@
         <span class="so-leitor">Carregando os brinquedos</span>
         <div class="grade" aria-hidden="true"><div v-for="n in 3" :key="n" class="espera"></div></div>
       </div>
-      <div v-else-if="falhou || !brinquedos.length" class="falha">
+      <div v-else-if="falhou" class="falha">
         <p>A lista não carregou agora. Chame no WhatsApp que a gente passa os brinquedos e os preços.</p>
         <button type="button" class="botao" @click="carregar">Tentar de novo</button>
+      </div>
+      <div v-else-if="!brinquedos.length" class="falha">
+        <p>Estamos atualizando a lista de brinquedos. Chame no WhatsApp que a gente passa o que está livre e os preços.</p>
       </div>
       <ul v-else class="grade">
         <CartaoBrinquedo v-for="(b, i) in vitrine" :key="b.id" :brinquedo="b" :destaque="i === 0" />
